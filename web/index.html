@@ -796,7 +796,9 @@ $('go').onclick = async () => {
   try { localStorage.setItem('rxroom', room); } catch {}
   $('join').style.display = 'none';
   $('call').style.display = 'block';
+  const servers = iceServers(); // fetched per call: the relay password expires after a day
   await startMedia();
+  ice = await servers;
   globalKeys(true);
   watchBattery();
   if (window.RxAudio) { RxAudio.inCall(room); tellApp(); } // Android: the "Calling on <room>" notification
@@ -973,9 +975,17 @@ const callOpts = { sdpTransform: hifi };
 // keep moving the Windows mic volume, which pumps). It turns the browser's back on if it can't load.
 const mic = { echoCancellation: true, noiseSuppression: false, autoGainControl: false, sampleRate: 48000 };
 
+// Our relay (server/turn-worker.js): PeerJS's free ones are gone, and on 4G a direct connection is often blocked.
+// Our list replaces PeerJS's, so Google's STUN goes in too; with the Worker unreachable it's all there is, and calls
+// then connect only when a direct path exists.
+const STUN = [{ urls: 'stun:stun.l.google.com:19302' }];
+let ice = STUN;
+const iceServers = () => fetch('https://rxconnect-turn.andreafaveri18.workers.dev', { signal: AbortSignal.timeout(4000) })
+  .then(r => r.json()).then(j => j.iceServers.concat(STUN)).catch(() => STUN);
+
 function join(room, n) {
   me = slotId(room, n); other = slotId(room, 3 - n);
-  peer = new Peer(me);
+  peer = new Peer(me, { config: { iceServers: ice } });
   peer.on('open', () => { setStatus('Waiting for the other person…'); dial(); });
   peer.on('call', c => {
     // Both dialed at once: slot 2's own fresh call wins and slot 1 takes it. But a dial stuck unanswered for 5 s
@@ -1289,7 +1299,7 @@ function attach(c) {
   // When the other side vanishes without hanging up (app killed, phone off), the connection state can stay "fine"
   // for minutes, frozen on their last frame. A live call always receives data (even muted or camera off), so 6 s
   // with nothing new arriving means they're gone.
-  let last = -1, quiet = 0, lost = -1, bad = false;
+  let last = -1, quiet = 0, lost = -1, bad = 0, told = 0;
   const watch = setInterval(async () => {
     if (call !== c) return clearInterval(watch);
     let bytes = 0, concealed = 0;
@@ -1304,10 +1314,11 @@ function attach(c) {
     lost = concealed;
     quiet = bytes > last ? 0 : quiet + 1;
     last = bytes;
-    // Once per bad patch (not every 2 s while it lasts): nothing arriving, or a dropout in her voice.
+    // Nothing arriving, or a dropout in her voice. Told only when it lasts two looks (~4 s: a blip is already resynced
+    // above and over by the time you'd read it), and at most once a minute, so a shaky connection doesn't keep nagging.
     const now = (dropout || quiet > 0) && $('call').classList.contains('live');
-    if (now && !bad) toast('Internet problems: the call may lag');
-    bad = now;
+    bad = now ? bad + 1 : 0;
+    if (bad === 2 && Date.now() - told > 60000) { told = Date.now(); toast('Internet problems: the call may lag'); }
     if (quiet >= 3 && $('call').classList.contains('live')) { gone(); c.close(); }
   }, 2000);
 }
