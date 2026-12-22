@@ -7,3 +7,4 @@ android/local.properties
 push/.wrangler/
 # The Firebase service account key (push/README): a secret, it only goes into the Worker.
 *-firebase-adminsdk-*.json
+server/.wrangler/
