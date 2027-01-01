@@ -20,6 +20,8 @@
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 
+    <queries><package android:name="com.andrea.rxmanager" /></queries>
+
     <application
         android:label="rxConnect"
         android:icon="@mipmap/ic_launcher"
@@ -53,6 +55,8 @@
         <!-- The camera app writes the photo for the photo widget's "Send one" here (MainActivity.Shot). -->
         <provider android:name=".MainActivity$Shot" android:authorities="${applicationId}.shot"
             android:exported="false" android:grantUriPermissions="true" />
+        <!-- For rxManager only: it checks who calls. -->
+        <provider android:name=".Charlie" android:authorities="${applicationId}.charlie" android:exported="true" />
         <!-- Home-screen widgets (Widgets.java); Act: their taps that don't open the app. -->
         <receiver android:name=".Widgets$Big" android:exported="true" android:label="rxConnect">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>

@@ -9,7 +9,7 @@ Open the app, type the same room name on both sides, and you're in. The first to
 | Folder | What it is |
 |---|---|
 | `web/index.html` | The whole call: UI, WebRTC, the update box. Both apps show this page. |
-| `android/` | Java wrapper (WebView + a foreground service so calls survive the background), home-screen widgets (`Widgets.java`) and the nudge's heart over other apps (`Nudge.java`). `./build.sh` (Gradle, for Firebase push). |
+| `android/` | Java wrapper (WebView + a foreground service so calls survive the background), home-screen widgets (`Widgets.java`) and the nudge's heart over other apps (`Nudge.java`). `Charlie.java` lets rxManager on the same phone, and only that app, see who's in the room and send a nudge, "thinking of you" or "wanna call?". `./build.sh` (Gradle, for Firebase push). |
 | `windows/` | Tauri wrapper using Windows' built-in WebView2. Built by GitHub Actions. |
 | `pages/` | Where invite links land (`https://rxsas.it/rxConnect/#room`): opens the app, or offers the download or the web version. Published with `web/` by `.github/workflows/pages.yml` on each release. |
 | `push/` | Cloudflare Worker that relays between the phones of a room through Firebase: who's in the room, nudges, "thinking of you", "wanna call?", and the widgets' photo and board (end-to-end encrypted with the room name). Tests: `node --test push/worker.test.mjs`. |
